@@ -31,7 +31,7 @@ import kubb  # noqa: E402
 import player  # noqa: E402
 from streamsrv import StreamServer  # noqa: E402
 
-VERSION = "3.1"
+VERSION = "3.2"
 APP_ID = "local.AiYiXia"
 _home = os.environ.get("AYX_HOME")
 DATA = os.path.join(_home, "data") if _home else os.path.expanduser("~/.local/share/aiyixia")
@@ -47,7 +47,7 @@ def dbg(*a):
         print("[dbg]", *a, flush=True)
 
 DEFAULTS = dict(skip_start=True, skip_mid=True, concurrent=2, threads=8, out_dir="", series_folder=True,
-                remember_pos=True, auto_next=True, notify=True, resume_on_start=True, volume=0.8)
+                remember_pos=True, auto_next=True, notify=True, resume_on_start=True, volume=0.8, speed=1.0)
 
 HOOK_JS = r"""
 (function () {
@@ -1361,7 +1361,7 @@ class Window(Adw.ApplicationWindow):
     def show_keys(self):
         dlg = Adw.AlertDialog(heading="播放器快捷键", body=(
             "空格　播放 / 暂停\n←  →　后退 / 快进 10 秒（加 Shift 为 30 秒）\n↑  ↓　音量\n"
-            "F / 双击画面　全屏\nM　静音\nN / P　下一集 / 上一集\nEsc　退出全屏 / 关闭播放器"))
+            "F / 双击画面　全屏\nM　静音\nN / P　下一集 / 上一集\n[  ]　减速 / 加速（1×、1.5×、2×、3×、4×）\nEsc　退出全屏 / 关闭播放器"))
         dlg.add_response("ok", "知道了")
         dlg.present(self)
 
@@ -1438,12 +1438,21 @@ class Window(Adw.ApplicationWindow):
             st["step"] = 4
             w = arg
 
+            if os.environ.get("AYX_SPEED"):          # 倍速测试：切到指定倍速，量播放位置前进的速度
+                def sp():
+                    w.set_rate(float(os.environ["AYX_SPEED"]))
+                    GLib.timeout_add(1500, lambda: setattr(w, "_sp0", (w.position(), time.time())) and False)
+                    return False
+                GLib.timeout_add(3000, sp)
             if os.environ.get("AYX_SEEK"):
                 GLib.timeout_add(5000, lambda: (print("seek to", os.environ["AYX_SEEK"], flush=True),
                                                 w.seek(float(os.environ["AYX_SEEK"]))) and False)
 
             def after():
                 print("player pos", w.position(), "dur", w.duration, flush=True)
+                if getattr(w, "_sp0", None):
+                    p0, t0 = w._sp0
+                    print(f"speed check: rate={w.rate} measured {(w.position() - p0) / (time.time() - t0):.2f}x", flush=True)
                 w.show_controls(stay=True)
                 GLib.timeout_add(600, lambda: self.shot(w, "4-player") and False)
                 GLib.timeout_add(900, lambda: (self.shot(self, "5-downloads"), w.close()) and False)

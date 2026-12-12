@@ -11,6 +11,12 @@ import hlsdl  # noqa: E402
 
 Gst.init(None)
 
+SPEEDS = [1.0, 1.5, 2.0, 3.0, 4.0]
+
+
+def speed_label(r):
+    return f"{r:g}×"
+
 CSS = """
 .player { background: black; }
 .player-bar { background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0)); color: white; padding: 18px 16px 10px; }
@@ -40,6 +46,14 @@ class PlayerWindow(Adw.Window):
                                hexpand=True, vexpand=True)
         self.pb = Gst.ElementFactory.make("playbin3") or Gst.ElementFactory.make("playbin")
         self.pb.set_property("video-sink", self.sink)
+        # 倍速时保持音调不变（不然人声会变尖）
+        st = Gst.ElementFactory.make("scaletempo")
+        if st:
+            self.pb.set_property("audio-filter", st)
+        self.rate = float(store.settings.get("speed", 1.0))
+        if self.rate not in SPEEDS:
+            self.rate = 1.0
+        self.need_rate = False
         bus = self.pb.get_bus()
         bus.add_signal_watch()
         bus.connect("message::eos", self.on_eos)
@@ -82,6 +96,22 @@ class PlayerWindow(Adw.Window):
         row.append(Gtk.Box(hexpand=True))
         self.spin = Gtk.Spinner(visible=False)
         row.append(self.spin)
+        # 倍速按钮：点开选 1× / 1.5× / 2× / 3× / 4×
+        self.btn_speed = Gtk.MenuButton(label=speed_label(self.rate), css_classes=["flat"],
+                                        tooltip_text="倍速播放（[ 减速，] 加速）", direction=Gtk.ArrowType.UP)
+        pop = Gtk.Popover()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.speed_btns = {}
+        first = None
+        for r in SPEEDS:
+            b = Gtk.ToggleButton(label=speed_label(r), css_classes=["flat"], group=first, active=(r == self.rate))
+            first = first or b
+            b.connect("toggled", lambda btn, r=r: btn.get_active() and (pop.popdown(), self.set_rate(r)))
+            self.speed_btns[r] = b
+            box.append(b)
+        pop.set_child(box)
+        self.btn_speed.set_popover(pop)
+        row.append(self.btn_speed)
         self.btn_mute = Gtk.Button(icon_name="audio-volume-high-symbolic", css_classes=["flat", "circular"],
                                    tooltip_text="静音（M）")
         self.btn_mute.connect("clicked", lambda *_: self.set_mute(not self.pb.get_property("mute")))
@@ -134,15 +164,43 @@ class PlayerWindow(Adw.Window):
         self.duration = 0
         self.pb.set_property("uri", it["uri"])
         self.resume_to = self.store.get_pos(it["key"]) if self.store.settings.get("remember_pos", True) else 0
+        self.need_rate = self.rate != 1.0
         self.pb.set_state(Gst.State.PLAYING)
         self.btn_play.set_icon_name("media-playback-pause-symbolic")
         self.show_controls()
 
     def on_ready(self, *_):
+        # 每次打开一个视频后第一次就绪时：接着上次的进度，并套用当前倍速（之后的 async-done 是拖动引起的，不处理）
         if self.resume_to > 5:
             t, self.resume_to = self.resume_to, 0
-            self.pb.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, int(t * Gst.SECOND))
-            self.flash(f"从 {hlsdl.fmt_dur(t)} 继续播放")
+            self.need_rate = False
+            self._seek_at(t)
+            self.flash(f"从 {hlsdl.fmt_dur(t)} 继续播放" + (f" · {speed_label(self.rate)}" if self.rate != 1 else ""))
+        elif self.need_rate:
+            self.need_rate = False
+            self._seek_at(self.position(), accurate=True)
+
+    def _seek_at(self, sec, accurate=False):
+        """带上当前倍速的跳转（普通的 seek_simple 会把速度重置成 1 倍）。"""
+        flags = Gst.SeekFlags.FLUSH | (Gst.SeekFlags.ACCURATE if accurate else Gst.SeekFlags.KEY_UNIT)
+        self.pb.seek(self.rate, Gst.Format.TIME, flags, Gst.SeekType.SET, int(max(sec, 0) * Gst.SECOND),
+                     Gst.SeekType.NONE, -1)
+
+    def set_rate(self, r):
+        if r == self.rate:
+            return
+        self.rate = r
+        self.store.settings["speed"] = r
+        self.btn_speed.set_label(speed_label(r))
+        if not self.speed_btns[r].get_active():
+            self.speed_btns[r].set_active(True)
+        self._seek_at(self.position(), accurate=True)
+        self.flash(f"{speed_label(r)} 倍速播放" if r != 1 else "正常速度")
+
+    def step_rate(self, d):
+        i = SPEEDS.index(self.rate) + d
+        if 0 <= i < len(SPEEDS):
+            self.set_rate(SPEEDS[i])
 
     def go(self, i):
         if 0 <= i < len(self.items) and i != self.index:
@@ -170,7 +228,7 @@ class PlayerWindow(Adw.Window):
     def seek(self, sec):
         if self.duration:
             sec = max(0, min(sec, self.duration - 1))
-        self.pb.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, int(sec * Gst.SECOND))
+        self._seek_at(sec)
 
     def set_volume(self, v):
         self.pb.set_property("volume", v ** 3)          # 听感上线性
@@ -305,6 +363,10 @@ class PlayerWindow(Adw.Window):
             self.set_mute(not self.pb.get_property("mute"))
         elif k in ("n", "N"):
             self.go(self.index + 1)
+        elif k == "bracketright":
+            self.step_rate(1)
+        elif k == "bracketleft":
+            self.step_rate(-1)
         elif k in ("p", "P"):
             self.go(self.index - 1)
         else:

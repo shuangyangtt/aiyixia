@@ -32,7 +32,7 @@
 | 发现：搜索、分类、排序、热搜 | 详情：影片信息、剧集多选 |
 |---|---|
 | ![发现](docs/screenshots/desktop/discover.jpg) | ![详情](docs/screenshots/desktop/detail.jpg) |
-| **自带播放器：边下边播** | **下载列表** |
+| **自带播放器：边下边播、倍速** | **下载列表** |
 | ![播放器](docs/screenshots/desktop/player.jpg) | ![下载](docs/screenshots/desktop/downloads.jpg) |
 | **片库：点封面就播放** | **搜索结果** |
 | ![片库](docs/screenshots/desktop/library.jpg) | ![搜索](docs/screenshots/desktop/search.jpg) |
@@ -47,7 +47,7 @@
 |---|---|---|---|
 | ![设置](docs/screenshots/android/settings.jpg) | ![图标](docs/screenshots/android/icons.jpg) | ![确认](docs/screenshots/android/icon-confirm.jpg) | ![桌面](docs/screenshots/android/launcher.jpg) |
 
-**横屏播放（边下边播，记住进度）**
+**横屏播放（边下边播，右上角选倍速）**
 
 ![安卓播放器](docs/screenshots/android/player.jpg)
 
@@ -57,7 +57,7 @@
 - **详情**：封面、类型、地区、年份、语言、评分、导演、主演、更新状态、简介；剧集可多选，支持「下载全部」「只选未下载的」
 - **下载**：分片并行下载，同时下载数和线程数可调；暂停 / 继续、断点续传（重启后也能接着下）、完成通知
 - **去广告**（设置里可分别开关）：跳过开头广告（站点的贴片广告 + 视频流开头插入的广告段）、跳过片中广告
-- **播放器**：边下边播（拖到哪里就优先下哪里）、记住进度、自动播放下一集、全屏、快捷键
+- **播放器**：边下边播（拖到哪里就优先下哪里）、倍速播放（1× / 1.5× / 2× / 3× / 4×，变速不变调，记住上次的倍速）、记住进度、自动播放下一集、全屏、快捷键
 - **片库**：已下载的视频按剧集归类，同一部剧自动连播
 - **安卓专属**：在「设置 → 更换桌面图标」里换成 373 个坤坤图标中的任意一个
 

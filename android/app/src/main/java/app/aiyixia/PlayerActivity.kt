@@ -12,7 +12,10 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.app.AlertDialog
+import android.graphics.drawable.GradientDrawable
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.WindowCompat
@@ -38,6 +41,8 @@ class PlayerActivity : Activity() {
     private lateinit var player: ExoPlayer
     private lateinit var view: PlayerView
     private lateinit var title: TextView
+    private lateinit var speedBtn: TextView
+    private lateinit var topBar: LinearLayout
     private val main = Handler(Looper.getMainLooper())
     private val windowJob = ArrayList<String?>()      // 播放列表第 n 项属于哪个任务（广告项为 null）
     private var lastIndex = -1
@@ -69,10 +74,25 @@ class PlayerActivity : Activity() {
             setPadding(dp(20), dp(14), dp(20), dp(14))
             gravity = Gravity.START
         }
-        view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> title.visibility = v })
+        // 右上角的倍速按钮：1× / 1.5× / 2× / 3× / 4×，选过的倍速会记住
+        speedBtn = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setPadding(dp(14), dp(6), dp(14), dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0x66000000) }
+            setOnClickListener { chooseSpeed() }
+        }
+        topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, dp(16), 0)
+            addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(speedBtn, LinearLayout.LayoutParams(-2, -2))
+        }
+        view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> topBar.visibility = v })
         val root = FrameLayout(this)
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
-        root.addView(title, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        root.addView(topBar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         setContentView(root)
 
         // 播放列表：每集前面可能有片头广告（关闭「跳过开头广告」时下载的）
@@ -108,6 +128,7 @@ class PlayerActivity : Activity() {
         val resume = windowJob[firstWindow]?.let { if (App.settings.rememberPos) App.settings.getPos(it) else 0 } ?: 0
         player.seekTo(firstWindow, resume)
         if (resume > 5000) Toast.makeText(this, "从 ${Hls.fmt(resume / 1000.0)} 继续播放", Toast.LENGTH_SHORT).show()
+        setSpeed(App.settings.speed.takeIf { it in SPEEDS } ?: 1f, announce = false)
         player.prepare()
         player.playWhenReady = true
         lastIndex = firstWindow
@@ -164,9 +185,29 @@ class PlayerActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun label(r: Float) = (if (r == r.toInt().toFloat()) r.toInt().toString() else r.toString()) + "×"
+
+    private fun setSpeed(r: Float, announce: Boolean = true) {
+        player.setPlaybackSpeed(r)          // ExoPlayer 变速不变调
+        App.settings.speed = r
+        speedBtn.text = if (r == 1f) "倍速" else label(r)
+        if (announce) Toast.makeText(this, if (r == 1f) "正常速度" else "${label(r)} 倍速播放", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun chooseSpeed() {
+        val cur = SPEEDS.indexOf(player.playbackParameters.speed).coerceAtLeast(0)
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("倍速播放")
+            .setSingleChoiceItems(SPEEDS.map { label(it) }.toTypedArray(), cur) { d, i -> setSpeed(SPEEDS[i]); d.dismiss() }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        val SPEEDS = listOf(1f, 1.5f, 2f, 3f, 4f)
+
         fun open(ctx: Context, ids: List<String>, index: Int) {
             ctx.startActivity(Intent(ctx, PlayerActivity::class.java).putExtra("ids", ids.toTypedArray()).putExtra("index", index))
         }

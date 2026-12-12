@@ -50,6 +50,7 @@ class Settings(private val sp: SharedPreferences) {
     private val _autoNext = b("autoNext", true)
     private val _wifiOnly = b("wifiOnly", false)
     private val _notify = b("notify", true)
+    private val _speed = mutableStateOf(sp.getFloat("speed", 1f))
     private val _icon = mutableStateOf(sp.getString("icon", "app.aiyixia.IconDefault")!!)
 
     var skipStart: Boolean get() = _skipStart.value; set(v) { _skipStart.value = v; sp.edit().putBoolean("skipStart", v).apply() }
@@ -60,6 +61,7 @@ class Settings(private val sp: SharedPreferences) {
     var autoNext: Boolean get() = _autoNext.value; set(v) { _autoNext.value = v; sp.edit().putBoolean("autoNext", v).apply() }
     var wifiOnly: Boolean get() = _wifiOnly.value; set(v) { _wifiOnly.value = v; sp.edit().putBoolean("wifiOnly", v).apply() }
     var notify: Boolean get() = _notify.value; set(v) { _notify.value = v; sp.edit().putBoolean("notify", v).apply() }
+    var speed: Float get() = _speed.value; set(v) { _speed.value = v; sp.edit().putFloat("speed", v).apply() }
     var icon: String get() = _icon.value; set(v) { _icon.value = v; sp.edit().putString("icon", v).apply() }
 
     fun getPos(key: String): Long = sp.getLong("pos_$key", 0)
