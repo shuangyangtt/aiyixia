@@ -1,62 +1,144 @@
-# 爱壹夏
+<p align="center">
+  <img src="data/local.AiYiXia-256.png" width="112" alt="爱壹夏图标">
+</p>
 
-爱壹帆（kubb.tv）的纯净客户端（Linux 电脑版 + 安卓版）：只有封面、片名和影片信息，选好就下载，用自带播放器观看，支持边下边播。仅供个人离线观看。
+<h1 align="center">爱壹夏</h1>
+
+<p align="center">
+  爱壹帆（kubb.tv）的纯净客户端 · Linux 电脑版 + 安卓版<br>
+  只有封面、片名和影片信息，选好就下载，用自带播放器观看，支持边下边播和去广告
+</p>
+
+<p align="center">
+  <a href="https://github.com/shuangyangtt/aiyixia/releases/latest">下载安卓 APK</a> ·
+  <a href="docs/开发笔记.md">开发笔记（怎么做出来的）</a> ·
+  <a href="#安装">安装</a>
+</p>
+
+---
+
+## 为什么做这个
+
+原网页广告多、内容杂，而且只能在线看。爱壹夏把它变成一个「信息台 + 下载器 + 播放器」：
+
+- 左边不再是网页，只有封面、片名、年份、地区、评分、简介；
+- 想看什么就下载，下载时自动去掉广告；
+- 用自带播放器看，没下完也能先播，进度条可以随便拖。
+
+## 截图
+
+### 电脑版（Linux · GTK4 / libadwaita）
+
+| 发现：搜索、分类、排序、热搜 | 详情：影片信息、剧集多选 |
+|---|---|
+| ![发现](docs/screenshots/desktop/discover.jpg) | ![详情](docs/screenshots/desktop/detail.jpg) |
+| **自带播放器：边下边播** | **下载列表** |
+| ![播放器](docs/screenshots/desktop/player.jpg) | ![下载](docs/screenshots/desktop/downloads.jpg) |
+| **片库：点封面就播放** | **搜索结果** |
+| ![片库](docs/screenshots/desktop/library.jpg) | ![搜索](docs/screenshots/desktop/search.jpg) |
+
+### 安卓版（Kotlin · Jetpack Compose）
+
+| 发现 | 详情 | 下载 | 片库 | 剧集 |
+|---|---|---|---|---|
+| ![发现](docs/screenshots/android/discover.jpg) | ![详情](docs/screenshots/android/detail.jpg) | ![下载](docs/screenshots/android/downloads.jpg) | ![片库](docs/screenshots/android/library.jpg) | ![剧集](docs/screenshots/android/series.jpg) |
+
+| 设置（去广告开关） | 更换桌面图标 | 确认更换 | 换好后的桌面 |
+|---|---|---|---|
+| ![设置](docs/screenshots/android/settings.jpg) | ![图标](docs/screenshots/android/icons.jpg) | ![确认](docs/screenshots/android/icon-confirm.jpg) | ![桌面](docs/screenshots/android/launcher.jpg) |
+
+**横屏播放（边下边播，记住进度）**
+
+![安卓播放器](docs/screenshots/android/player.jpg)
 
 ## 功能
 
 - **发现**：搜索、分类（电影 / 电视剧 / 综艺 / 动漫）、排序（最新 / 最热 / 评分最高）、热搜词，滚动自动加载更多
-- **详情**：封面、类型、地区、年份、语言、评分、导演、主演、更新状态、简介；剧集可多选，「下载全部」「选未下载的」
-- **下载**：分片并行、同时下载数和线程数可调、暂停 / 继续、断点续传（重启后也能接着下）、完成通知
+- **详情**：封面、类型、地区、年份、语言、评分、导演、主演、更新状态、简介；剧集可多选，支持「下载全部」「只选未下载的」
+- **下载**：分片并行下载，同时下载数和线程数可调；暂停 / 继续、断点续传（重启后也能接着下）、完成通知
 - **去广告**（设置里可分别开关）：跳过开头广告（站点的贴片广告 + 视频流开头插入的广告段）、跳过片中广告
 - **播放器**：边下边播（拖到哪里就优先下哪里）、记住进度、自动播放下一集、全屏、快捷键
-- **片库**：已下载的视频，点封面播放，同一部剧自动连播；可移到回收站
+- **片库**：已下载的视频按剧集归类，同一部剧自动连播
+- **安卓专属**：在「设置 → 更换桌面图标」里换成 373 个坤坤图标中的任意一个
 
-## 安卓版（`android/`）
+## 安装
 
-和电脑版同样的功能，另外可以在「设置 → 更换桌面图标」里换成 373 个坤坤图标中的任意一个。
+**安卓**：到 [Releases](https://github.com/shuangyangtt/aiyixia/releases/latest) 下载 `aiyixia-<版本>.apk`，在手机上打开安装（会提示「来源未知」，允许即可）。也可以自己编译：`android/install.sh [adb 设备]`。
 
-> **图片来源**：373 个坤坤图标（`android/app/src/main/res/drawable-xxhdpi/kun_*.webp` 及对应的 `mipmap` 图标）均来自网络搜集，版权归原作者所有，仅用于个人娱乐、非商业用途。如果你是原作者且不希望在这里使用，请提 Issue，我会尽快删除。
+**Linux 电脑**（在 Fedora 45 / GNOME 上开发和测试）：
 
-- 编译 / 安装：`android/install.sh [设备]`，APK 会复制到 `~/Downloads/爱壹夏-<版本>.apk`
-- Kotlin + Jetpack Compose；隐藏的 Android WebView 获取签名接口的数据（`Fetcher.kt`）
-- 下载不合并：每个视频一个分片文件夹 + `index.json`，播放时 `AyxDataSource` 现拼本地 HLS 给 ExoPlayer；分片没下好就等它并优先下载（边下边播、可拖动）
-- 关闭「跳过开头广告」时，贴片广告存成 `ad*.mp4`，播放时排在正片前面
-- 前台服务（dataSync）保证锁屏 / 后台继续下载；断点续传
-- 换图标：每个图标一个 `activity-alias`，同一时间只启用一个；`tools/gen_icons.py <图片文件夹>` 会重新生成图标资源、`IconList.kt` 和 manifest
-- 视频存在 App 自己的外部存储目录（`Android/data/app.aiyixia/files/videos`），卸载 App 会一起删除
+```bash
+git clone https://github.com/shuangyangtt/aiyixia.git
+cd aiyixia && ./install.sh      # 缺 ffmpeg / webkitgtk6.0 / GStreamer 插件时会用 dnf 补装
+```
 
-## 用法
+然后在应用菜单里打开「爱壹夏」。视频默认保存在 `~/Videos/爱壹夏/`，剧集按剧名分文件夹，合并成普通 MP4。
 
-`./install.sh` 安装，在应用菜单里打开「爱壹夏」。文件默认保存在 `~/Videos/爱壹夏/`，剧集按剧名分文件夹。
+依赖：Python 3（系统自带的 `/usr/bin/python3`，需要 PyGObject）、GTK 4、libadwaita、WebKitGTK 6.0、GStreamer（`playbin3`、`hlsdemux2`、`gtk4paintablesink`、H.264 解码器）、ffmpeg。
 
-## 原理
+## 它是怎么工作的
 
-- 列表和搜索直接调用网页自己用的公开接口（`/api/list/Search`、`/v3/list/briefsearch`）。
-- 详情、剧集、播放地址需要网页签名：一个看不见的内嵌 WebKit 浏览器打开播放页，注入的脚本记下网页请求到的数据。
-- CDN 要求分片地址带 `vv` / `pub` 参数（取自播放接口地址），否则直接断开连接。
-- 片中广告识别：被 `EXT-X-DISCONTINUITY` 隔开、短于 3 分钟、且分片目录或命名规律与正片不同的片段。
-- 边下边播：本机 127.0.0.1 上的小服务器把下载中的任务包装成完整的 HLS 点播列表；播放器要的分片还没下好就等它，并让下载线程优先下它。播放用 GStreamer playbin3 + gtk4paintablesink。
-- 合并：ffmpeg 按本地播放列表合并成 MP4；保留开头广告时，把贴片广告转成同规格的 TS 分片放在最前面。
+```mermaid
+flowchart LR
+    UI[原生界面] -- 公开接口 --> L[(列表 / 搜索)]
+    UI -- 详情 / 剧集 / 播放地址 --> F[隐藏浏览器]
+    F -- 打开播放页，注入脚本记录网页自己的请求 --> W[(kubb.tv 网页)]
+    F --> J[下载任务]
+    J -- 并行下载 HLS 分片（带 vv/pub 令牌） --> C[(CDN)]
+    P[自带播放器] -- 要第 n 段 --> S[本地流服务 / 自定义数据源]
+    S -- 没下好就等，并让下载任务优先下它 --> J
+```
 
-## 文件
+1. **列表和搜索**直接调用网页自己用的公开接口。
+2. **详情、剧集、播放地址**需要前端签名：程序里有一个看不见的浏览器打开播放页，页面加载前注入一段脚本包装 `XMLHttpRequest` / `fetch`，把网页自己请求到的结果转发给程序。不需要逆向签名算法。
+3. **下载**：分片地址要补上播放接口地址上的 `vv`、`pub` 参数，否则 CDN 会直接断开连接。多线程从同一个待下载集合里取分片，优先下播放器正在等的位置。
+4. **边下边播**：播放器打开的是一个时长完整的本地 HLS 列表，请求到还没下好的分片时就等它下好。电脑版是 127.0.0.1 上的小 HTTP 服务，安卓版是 ExoPlayer 的自定义数据源 `ayx://`。
+5. **成品**：电脑版用 ffmpeg 合并成 MP4；安卓版不合并，保留分片文件夹和 `index.json`，播放时现拼 HLS。
 
-- `aiyixia.py` 界面（GTK4 + libadwaita）、隐藏浏览器、任务调度、设置
-- `kubb.py` 列表 / 搜索接口
-- `hlsdl.py` 播放数据解析、广告识别、下载任务、合并
-- `streamsrv.py` 边下边播的本机服务器
-- `player.py` 播放器
+分析网站的过程、每个模块的设计，以及踩过的 14 个坑和解决方法，都写在 **[docs/开发笔记.md](docs/开发笔记.md)** 里。
+
+## 代码结构
+
+```
+aiyixia.py          电脑版界面（GTK4 + libadwaita）、隐藏浏览器 Fetcher、任务调度、设置、自测流程
+kubb.py             公开列表 / 搜索接口
+hlsdl.py            播放数据解析、m3u8 解析、广告识别、下载任务（并行 / 暂停 / 续传 / 优先级）、ffmpeg 合并
+streamsrv.py        边下边播的本机 HTTP 服务
+player.py           播放器（GStreamer playbin3 + gtk4paintablesink）
+install.sh          电脑版安装脚本
+android/
+  app/src/main/java/app/aiyixia/
+    MainActivity.kt   全部 Compose 界面：发现 / 详情 / 下载 / 片库 / 设置 / 图标选择
+    Fetcher.kt        隐藏 WebView（addDocumentStartJavaScript + JavascriptInterface）
+    Api.kt  Hls.kt    接口、m3u8、广告识别
+    Downloads.kt      下载任务和队列
+    AyxDataSource.kt  ExoPlayer 自定义数据源（边下边播）
+    PlayerActivity.kt 横屏播放器
+    DownloadService.kt 前台下载服务
+    IconList.kt       图标列表（脚本生成）
+  tools/gen_icons.py  把一个文件夹的图片生成自适应图标 + 373 个 activity-alias
+docs/
+  开发笔记.md         开发过程、问题与解决
+  screenshots/        截图
+```
 
 ## 自测
 
-```
+电脑版可以自动走一遍完整流程并截图：
+
+```bash
 AYX_HOME=/tmp/ayx AYX_SELFTEST=/tmp/ayx/shots AYX_SELFTEST_SEGS=12 /usr/bin/python3 aiyixia.py
 ```
-自动走一遍：浏览 → 搜索（`AYX_Q`，默认梦响年代）→ 详情 → 下载前两集 → 边下边播（`AYX_SEEK` 测拖动）→ 暂停 / 继续 → 片库 → 设置，并截图。`AYX_HOME` 让测试数据和视频都放在临时目录。
+
+浏览 → 搜索（`AYX_Q`，默认「梦响年代」）→ 详情 → 下载前两集 → 边下边播（`AYX_SEEK` 测拖动）→ 暂停 / 继续（`AYX_PAUSE_MS`、`AYX_RESUME_MS`）→ 片库 → 设置。`AYX_HOME` 让配置、缓存和视频都放在临时目录；`AYX_DEBUG=1` 会打印隐藏浏览器和边下边播服务的日志。安卓版的测试方法见开发笔记第 10 节。
+
+## 图片来源
+
+373 个坤坤图标（`android/app/src/main/res/drawable-xxhdpi/kun_*.webp` 及对应的 `mipmap` 图标），以及电脑版图标 `data/local.AiYiXia-*.png`，均来自网络搜集，版权归原作者所有，仅用于个人娱乐、非商业用途。如果你是原作者且不希望在这里使用，请提 Issue，我会尽快删除。
 
 ## 声明
 
-- 本项目只是 kubb.tv 网页的第三方客户端，不存储、不分发任何视频；视频内容的版权归各自权利人所有。请仅用于个人学习和离线观看，不要传播下载的内容。
-- 坤坤图标图片来自网络搜集，见上文「图片来源」。
+本项目只是 kubb.tv 网页的第三方客户端，不存储、不分发任何视频；视频内容的版权归各自权利人所有。请仅用于个人学习和离线观看，不要传播下载的内容。
 
 ## 许可证
 

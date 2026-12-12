@@ -31,7 +31,7 @@ import kubb  # noqa: E402
 import player  # noqa: E402
 from streamsrv import StreamServer  # noqa: E402
 
-VERSION = "2.0"
+VERSION = "3.1"
 APP_ID = "local.AiYiXia"
 _home = os.environ.get("AYX_HOME")
 DATA = os.path.join(_home, "data") if _home else os.path.expanduser("~/.local/share/aiyixia")
@@ -40,6 +40,11 @@ CONF = os.path.join(_home, "settings.json") if _home else os.path.expanduser("~/
 DEFAULT_OUT = os.path.join(_home, "videos") if _home else os.path.join(
     GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) or os.path.expanduser("~/Videos"), "爱壹夏")
 SELFTEST = os.environ.get("AYX_SELFTEST")          # 截图保存目录
+
+
+def dbg(*a):
+    if os.environ.get("AYX_DEBUG"):
+        print("[dbg]", *a, flush=True)
 
 DEFAULTS = dict(skip_start=True, skip_mid=True, concurrent=2, threads=8, out_dir="", series_folder=True,
                 remember_pos=True, auto_next=True, notify=True, resume_on_start=True, volume=0.8)
@@ -224,17 +229,43 @@ class Fetcher:
                                              WebKit.UserScriptInjectionTime.START, None, None))
         ucm.register_script_message_handler("aiyixia", None)
         ucm.connect("script-message-received::aiyixia", self._on_msg)
-        self.view = WebKit.WebView(network_session=sess, user_content_manager=ucm, hexpand=True, vexpand=True)
-        st = self.view.get_settings()
-        st.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER)
-        st.set_javascript_can_open_windows_automatically(False)
-        st.set_auto_load_images(False)
-        self.view.set_is_muted(True)
-        self.view.connect("create", lambda *a: None)
-        self.view.connect("web-process-terminated", self._on_crash)
+        self.sess, self.ucm = sess, ucm
+        self.holder = None            # 主窗口里垫在最底下的容器
+        self.view = self._make_view()
         self.urgent, self.queue = [], []
         self.cur = None
         self.timer = 0
+
+    def _make_view(self):
+        view = WebKit.WebView(network_session=self.sess, user_content_manager=self.ucm, hexpand=True, vexpand=True)
+        st = view.get_settings()
+        st.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER)
+        st.set_javascript_can_open_windows_automatically(False)
+        st.set_auto_load_images(False)
+        view.set_is_muted(True)
+        view.connect("create", lambda *a: None)
+        view.connect("web-process-terminated", self._on_crash)
+        view.connect("script-dialog", self._on_dialog)
+        if os.environ.get("AYX_DEBUG"):
+            view.connect("load-changed", lambda v, e: dbg("load", e.value_nick, (v.get_uri() or "")[-40:]))
+        return view
+
+    def _on_dialog(self, view, dialog):
+        # 网页弹出的 alert / confirm 在看不见的浏览器里没人能关，会卡住之后的加载：直接替用户关掉
+        dbg("script dialog dismissed:", dialog.get_message()[:60])
+        if dialog.get_dialog_type() == WebKit.ScriptDialogType.CONFIRM:
+            dialog.confirm_set_confirmed(False)
+        return True        # 同步处理完：不要自己调 dialog.close()，WebKit 会释放它（自己关会重复释放导致崩溃）
+
+    def _rebuild(self):
+        """换一个全新的 WebView（重试仍失败时的兜底）。"""
+        dbg("rebuild hidden web view")
+        old = self.view
+        self.view = self._make_view()
+        if self.holder is not None:
+            self.holder.remove(old)
+            self.holder.append(self.view)
+        old.try_close()
 
     def resolve(self, key, ep_key, cb, detail=False, urgent=False):
         """cb(result 或 None, 错误文字)。result = dict(play, play_url, detail, playlist)。"""
@@ -246,6 +277,8 @@ class Fetcher:
         self.queue = [r for r in self.queue if getattr(r["cb"], "__self__", None) is not cb_owner]
 
     def _next(self):
+        if self.cur:                 # 已经有请求在进行（重复调度时直接忽略，避免把它冲掉）
+            return False
         q = self.urgent or self.queue
         if not q:
             self.cur = None
@@ -255,7 +288,11 @@ class Fetcher:
         r.setdefault("tries", 0)
         r.update(play=None, play_url="", det=None, playlist=None, t0=time.time(), done=False)
         self.cur = r
-        url = f"https://www.kubb.tv/play/{r['key']}" + (f"?id={r['ep']}" if r["ep"] else "")
+        # 每次加一个不重复的参数：同一页面连续打开时也一定是全新加载，并据此认出消息来自哪次打开
+        self.seq = getattr(self, "seq", 0) + 1
+        r["tag"] = f"ayx={self.seq}"
+        url = f"https://www.kubb.tv/play/{r['key']}?" + (f"id={r['ep']}&" if r["ep"] else "") + r["tag"]
+        dbg("fetch start", r["ep"], "try", r["tries"], "queued", len(self.urgent), len(self.queue))
         self.view.load_uri(url)
         if self.timer:
             GLib.source_remove(self.timer)
@@ -284,6 +321,8 @@ class Fetcher:
         r["tries"] += 1
         self.cur = None
         self.urgent.insert(0, r)
+        if r["tries"] >= 2:
+            self._rebuild()
         self.view.load_uri("about:blank")
         GLib.timeout_add(800, self._next)
 
@@ -301,6 +340,7 @@ class Fetcher:
 
     def _finish(self, err):
         r, self.cur = self.cur, None
+        dbg("fetch finish", r and r["ep"], err)
         if r["done"]:
             return
         r["done"] = True
@@ -321,7 +361,10 @@ class Fetcher:
             body = json.loads(m.get("body") or "null")
         except Exception:  # noqa: BLE001
             return
-        if r["key"] not in (m.get("page") or ""):
+        dbg("fetch msg", m.get("kind"), (m.get("page") or "")[-30:], "cur ep", r["ep"])
+        page = m.get("page") or ""
+        # 只认这一次打开的页面发出的消息（上一集页面迟到的消息不能算进来）
+        if r["key"] not in page or r["tag"] not in page:
             return
         info = ((body or {}).get("data") or {}).get("info") or []
         if m["kind"] == "play" and r["play"] is None:
@@ -753,7 +796,7 @@ class JobRow(Gtk.ListBoxRow):
         elif j.state == "下载中" and j.total:
             left = (j.total - j.done) * (j.bytes / max(j.done, 1)) / max(j.speed, 1)
             txt = (f"{frac * 100:.0f}% · {j.done}/{j.total} 段 · {hlsdl.human_size(j.bytes)} · "
-                   f"{hlsdl.human_size(j.speed)}/s · 约剩 {hlsdl.fmt_dur(left)}")
+                   f"{hlsdl.human_size(j.speed)}/s · " + (f"约剩 {hlsdl.fmt_dur(left)}" if j.done else "正在下第一段…"))
             if j.removed_ads > 0:
                 txt += f" · 已去掉 {int(j.removed_ads)} 秒广告"
         elif j.state == "下载中":
@@ -959,6 +1002,7 @@ class Window(Adw.ApplicationWindow):
         base = Gtk.Overlay()
         hidden = Gtk.Box(can_target=False, can_focus=False)
         hidden.append(self.fetcher.view)
+        self.fetcher.holder = hidden
         base.set_child(hidden)
         base.add_overlay(self.toasts)
         tv = Adw.ToolbarView(content=base)
@@ -1069,10 +1113,13 @@ class Window(Adw.ApplicationWindow):
         s = self.store.settings
         job.skip_start, job.skip_mid, job.threads = s["skip_start"], s["skip_mid"], int(s["threads"])
         job.state = "获取地址"
+        job.req_id = getattr(job, "req_id", 0) + 1
+        rid = job.req_id
         self.on_job(job)
 
         def got(res, err):
-            if job.state != "获取地址":           # 等地址的时候被暂停 / 移除了
+            # 等地址的时候被暂停 / 移除了，或者暂停后又继续、已经发了新的请求：这次的结果作废
+            if job.state != "获取地址" or job.req_id != rid:
                 return
             if err or not res:
                 job.error = err or "获取失败"
@@ -1381,9 +1428,9 @@ class Window(Adw.ApplicationWindow):
                 other = [j for j in self.jobs if j is not job]
                 if other:       # 暂停 / 继续测试
                     o = other[0]
-                    GLib.timeout_add(9000, lambda: (print("pause test: pause at", o.state, o.done, flush=True),
+                    GLib.timeout_add(int(os.environ.get("AYX_PAUSE_MS", "9000")), lambda: (print("pause test: pause at", o.state, o.done, flush=True),
                                                     self.toggle_job(o)) and False)
-                    GLib.timeout_add(13000, lambda: (print("pause test: resume at", o.state, o.done, flush=True),
+                    GLib.timeout_add(int(os.environ.get("AYX_PAUSE_MS", "9000")) + int(os.environ.get("AYX_RESUME_MS", "1500")), lambda: (print("pause test: resume at", o.state, o.done, flush=True),
                                                      self.toggle_job(o)) and False)
                 return False
             GLib.timeout_add(2500, go)
@@ -1397,9 +1444,9 @@ class Window(Adw.ApplicationWindow):
 
             def after():
                 print("player pos", w.position(), "dur", w.duration, flush=True)
-                self.shot(w, "4-player")
-                self.shot(self, "5-downloads")
-                w.close()
+                w.show_controls(stay=True)
+                GLib.timeout_add(600, lambda: self.shot(w, "4-player") and False)
+                GLib.timeout_add(900, lambda: (self.shot(self, "5-downloads"), w.close()) and False)
                 GLib.timeout_add(1000, self._st_wait)
                 return False
             GLib.timeout_add(int(os.environ.get("AYX_PLAY_SECS", "10")) * 1000, after)

@@ -43,6 +43,7 @@ class Job(val meta: JSONObject, val dir: File) {
     @Volatile var focus = 0
     @Volatile var urgent = false
     var resumeAfter = false
+    var reqId = 0                              // 每次获取地址 +1，过期的结果直接丢掉
 
     private val lock = Object()
     private var cancel = AtomicBoolean(false)
@@ -331,17 +332,20 @@ class Downloads(private val ctx: Context) {
 
     fun start(j: Job) {
         j.state.value = "获取地址"
+        j.reqId++
+        val rid = j.reqId
         j.tick.intValue++
         DownloadService.start(ctx)
         val urgent = j.urgent
         scope.launch {
             try {
                 val r = App.fetcher.resolve(j.meta.getString("key"), j.meta.optString("ep_key").ifEmpty { null }, urgentReq = urgent)
-                if (j.state.value != "获取地址") return@launch       // 等地址时被暂停 / 删除了
+                // 等地址时被暂停 / 删除了，或者暂停后又继续、已经发了新的请求：这次的结果作废
+                if (j.state.value != "获取地址" || j.reqId != rid) return@launch
                 val s = App.settings
                 j.start(r, s.skipStart, s.skipMid, s.threads) { onChange(it) }
             } catch (e: Exception) {
-                if (j.state.value != "获取地址") return@launch
+                if (j.state.value != "获取地址" || j.reqId != rid) return@launch
                 j.error = e.message ?: "获取失败"
                 j.state.value = "失败"
                 onChange(j)

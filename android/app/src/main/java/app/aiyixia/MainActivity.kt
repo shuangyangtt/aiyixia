@@ -496,7 +496,8 @@ fun JobRow(j: Job, onDelete: () -> Unit, onPlay: () -> Unit) {
         (st == "下载中") && j.cancelled -> "正在暂停…" + if (j.resumeAfter) "（停好后自动继续）" else ""
         st == "下载中" && j.total > 0 -> {
             val left = (j.total - j.done) * (j.bytes.toDouble() / maxOf(j.done, 1)) / maxOf(j.speed, 1.0)
-            "${(frac * 100).toInt()}% · ${j.done}/${j.total} 段 · ${Hls.size(j.bytes)} · ${Hls.size(j.speed.toLong())}/s · 约剩 ${Hls.fmt(left)}" +
+            "${(frac * 100).toInt()}% · ${j.done}/${j.total} 段 · ${Hls.size(j.bytes)} · ${Hls.size(j.speed.toLong())}/s · " +
+                (if (j.done > 0) "约剩 ${Hls.fmt(left)}" else "正在下第一段…") +
                 if (j.adSeconds > 1) " · 已去掉 ${j.adSeconds.toInt()} 秒广告" else ""
         }
         st == "下载中" -> "正在读取播放列表…"

@@ -35,6 +35,7 @@ class Fetcher(private val ctx: Context) {
         var playUrl = ""
         var det: JSONObject? = null
         var playlist: JSONArray? = null
+        var tag = ""
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -42,6 +43,7 @@ class Fetcher(private val ctx: Context) {
     private val queue = ArrayDeque<Req>()
     private var cur: Req? = null
     private var _web: WebView? = null
+    private var seq = 0
 
     val web: WebView get() = _web ?: create().also { _web = it }
 
@@ -106,7 +108,9 @@ class Fetcher(private val ctx: Context) {
         }
         r.t0 = System.currentTimeMillis()
         r.play = null; r.det = null; r.playlist = null; r.tDet = -1
-        web.loadUrl("https://www.kubb.tv/play/${r.key}" + (r.ep?.let { "?id=$it" } ?: ""))
+        // 每次加一个不重复的参数：同一页面连续打开时也一定是全新加载，并据此认出消息来自哪次打开
+        r.tag = "ayx=${++seq}"
+        web.loadUrl("https://www.kubb.tv/play/${r.key}?" + (r.ep?.let { "id=$it&" } ?: "") + r.tag)
         main.postDelayed({ check(r) }, 500)
     }
 
@@ -142,7 +146,9 @@ class Fetcher(private val ctx: Context) {
         val r = cur ?: return
         try {
             val m = JSONObject(s)
-            if (!m.optString("page").contains(r.key)) return
+            val page = m.optString("page")
+            // 只认这一次打开的页面发出的消息（上一集页面迟到的消息不能算进来）
+            if (!page.contains(r.key) || !page.contains(r.tag)) return
             val body = m.optString("body").let { if (it.isEmpty() || it == "null") null else JSONObject(it) } ?: return
             val info = body.optJSONObject("data")?.optJSONArray("info")
             when (m.optString("kind")) {
