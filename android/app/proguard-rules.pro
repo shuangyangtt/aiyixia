@@ -1,0 +1,3 @@
+-keepclassmembers class app.aiyixia.Fetcher$Bridge { @android.webkit.JavascriptInterface <methods>; }
+-keep class app.aiyixia.R$drawable { *; }
+-keep class app.aiyixia.R$mipmap { *; }
