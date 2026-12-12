@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=爱壹夏
-Comment=浏览爱壹帆（kubb.tv），把影片和整部剧下载成 MP4
+Comment=爱壹帆（kubb.tv）纯净客户端：搜索、下载、自带播放器边下边播
 Exec=/usr/bin/python3 @HOME@/.local/share/aiyixia/aiyixia.py
 Icon=local.AiYiXia
 Terminal=false
