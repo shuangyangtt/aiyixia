@@ -11,8 +11,8 @@ android {
         applicationId = "app.aiyixia"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "3.2"
+        versionCode = 4
+        versionName = "3.3"
     }
 
     buildTypes {
