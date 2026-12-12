@@ -15,6 +15,8 @@
 
 和电脑版同样的功能，另外可以在「设置 → 更换桌面图标」里换成 373 个坤坤图标中的任意一个。
 
+> **图片来源**：373 个坤坤图标（`android/app/src/main/res/drawable-xxhdpi/kun_*.webp` 及对应的 `mipmap` 图标）均来自网络搜集，版权归原作者所有，仅用于个人娱乐、非商业用途。如果你是原作者且不希望在这里使用，请提 Issue，我会尽快删除。
+
 - 编译 / 安装：`android/install.sh [设备]`，APK 会复制到 `~/Downloads/爱壹夏-<版本>.apk`
 - Kotlin + Jetpack Compose；隐藏的 Android WebView 获取签名接口的数据（`Fetcher.kt`）
 - 下载不合并：每个视频一个分片文件夹 + `index.json`，播放时 `AyxDataSource` 现拼本地 HLS 给 ExoPlayer；分片没下好就等它并优先下载（边下边播、可拖动）
@@ -50,3 +52,8 @@
 AYX_HOME=/tmp/ayx AYX_SELFTEST=/tmp/ayx/shots AYX_SELFTEST_SEGS=12 /usr/bin/python3 aiyixia.py
 ```
 自动走一遍：浏览 → 搜索（`AYX_Q`，默认梦响年代）→ 详情 → 下载前两集 → 边下边播（`AYX_SEEK` 测拖动）→ 暂停 / 继续 → 片库 → 设置，并截图。`AYX_HOME` 让测试数据和视频都放在临时目录。
+
+## 声明
+
+- 本项目只是 kubb.tv 网页的第三方客户端，不存储、不分发任何视频；视频内容的版权归各自权利人所有。请仅用于个人学习和离线观看，不要传播下载的内容。
+- 坤坤图标图片来自网络搜集，见上文「图片来源」。
