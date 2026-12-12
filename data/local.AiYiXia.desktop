@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=爱壹夏
+Comment=浏览爱壹帆（kubb.tv），把影片和整部剧下载成 MP4
+Exec=/usr/bin/python3 @HOME@/.local/share/aiyixia/aiyixia.py
+Icon=local.AiYiXia
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=kubb;爱壹帆;酷播;下载;视频;电影;电视剧;
+StartupWMClass=local.AiYiXia

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8e45c"/><stop offset="1" stop-color="#f5c211"/>
+    </linearGradient>
+    <linearGradient id="film" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7800"/><stop offset="1" stop-color="#c64600"/>
+    </linearGradient>
+  </defs>
+  <!-- 夏天的太阳 -->
+  <g stroke="#f6d32d" stroke-width="6" stroke-linecap="round">
+    <line x1="92" y1="6" x2="92" y2="14"/><line x1="118" y1="32" x2="110" y2="32"/>
+    <line x1="110.4" y1="13.6" x2="104.7" y2="19.3"/><line x1="73.6" y1="13.6" x2="79.3" y2="19.3"/>
+  </g>
+  <circle cx="92" cy="32" r="14" fill="url(#sun)"/>
+  <!-- 胶片 -->
+  <rect x="10" y="40" width="88" height="66" rx="10" fill="#9a3a00"/>
+  <rect x="10" y="36" width="88" height="66" rx="10" fill="url(#film)"/>
+  <g fill="#ffbe6f">
+    <rect x="18" y="43" width="9" height="7" rx="2"/><rect x="34" y="43" width="9" height="7" rx="2"/>
+    <rect x="50" y="43" width="9" height="7" rx="2"/><rect x="66" y="43" width="9" height="7" rx="2"/>
+    <rect x="82" y="43" width="9" height="7" rx="2"/>
+    <rect x="18" y="88" width="9" height="7" rx="2"/><rect x="34" y="88" width="9" height="7" rx="2"/>
+    <rect x="50" y="88" width="9" height="7" rx="2"/><rect x="66" y="88" width="9" height="7" rx="2"/>
+    <rect x="82" y="88" width="9" height="7" rx="2"/>
+  </g>
+  <rect x="18" y="55" width="72" height="28" rx="4" fill="#ffffff" opacity=".92"/>
+  <path d="M47 61 L47 77 L61 69 Z" fill="#e66100"/>
+  <!-- 下载箭头 -->
+  <circle cx="98" cy="96" r="24" fill="#1c71d8"/>
+  <circle cx="98" cy="94" r="24" fill="#3584e4"/>
+  <path d="M98 80 V104 M87 94 L98 105 L109 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
