@@ -14,6 +14,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +32,7 @@ class Fetcher(private val ctx: Context) {
         var tries = 0
         var t0 = 0L
         var tDet = -1L
+        var tVerify = 0L
         var play: JSONObject? = null
         var playUrl = ""
         var det: JSONObject? = null
@@ -77,6 +79,12 @@ class Fetcher(private val ctx: Context) {
                 if (!docStart) view.evaluateJavascript(HOOK_JS, null)    // 老 WebView：尽早补注入
             }
 
+            // 老 WebView（如投影仪上的 66 版）：onPageStarted 时脚本可能还落在上一个页面里，
+            // 所以每次加载资源时再补一次；脚本自己会判断，重复注入没有影响
+            override fun onLoadResource(view: WebView, url: String?) {
+                if (!docStart) view.evaluateJavascript(HOOK_JS, null)
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 Log.w(TAG, "hidden WebView renderer gone")
                 (view.parent as? ViewGroup)?.removeView(view)
@@ -91,6 +99,26 @@ class Fetcher(private val ctx: Context) {
     }
 
     var onWebRecreated: (() -> Unit)? = null
+
+    /** 网站要求人机验证：界面要把网页显示出来，由用户自己完成。 */
+    val needVerify = MutableStateFlow(false)
+
+    private fun verifying(): Boolean {
+        val v = VERIFY.containsMatchIn(_web?.title ?: "")
+        if (v != needVerify.value) {
+            needVerify.value = v
+            _web?.settings?.blockNetworkImage = !v
+        }
+        return v
+    }
+
+    /** 用户换了片：还没取到的地址都不要了。只在主线程调用。 */
+    fun cancelAll() {
+        val old = listOfNotNull(cur) + urgent + queue
+        cur = null; urgent.clear(); queue.clear()
+        needVerify.value = false
+        old.forEach { it.done.completeExceptionally(IOException("已取消")) }
+    }
 
     inner class Bridge {
         @JavascriptInterface
@@ -116,6 +144,17 @@ class Fetcher(private val ctx: Context) {
 
     private fun check(r: Req) {
         if (cur !== r) return
+        if (verifying()) {                               // 等用户自己验证，不计超时（最多等 5 分钟）
+            if (r.tVerify == 0L) r.tVerify = System.currentTimeMillis()
+            if (System.currentTimeMillis() - r.tVerify < 300_000) {
+                r.t0 = System.currentTimeMillis()
+                main.postDelayed({ check(r) }, 500)
+                return
+            }
+            needVerify.value = false
+            finish(r, "网站要求人机验证，还没有完成")
+            return
+        }
         val waited = System.currentTimeMillis() - r.t0
         val havePlay = r.play != null
         val ok = havePlay && (!r.detail || (r.det != null && (r.playlist != null || (r.tDet >= 0 && waited > r.tDet + 3000))))
@@ -167,6 +206,7 @@ class Fetcher(private val ctx: Context) {
 
     companion object {
         const val TAG = "AyxFetcher"
+        private val VERIFY = Regex("Just a moment|Attention Required|请稍候|正在进行安全验证", RegexOption.IGNORE_CASE)
         const val DESKTOP_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
         val HOOK_JS = """
 (function () {

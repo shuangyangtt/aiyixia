@@ -5,12 +5,13 @@
 <h1 align="center">爱壹夏</h1>
 
 <p align="center">
-  爱壹帆（kubb.tv）的纯净客户端 · Linux 电脑版 + 安卓版<br>
+  爱壹帆（kubb.tv）的纯净客户端 · Linux 电脑版 + 安卓手机版 + 投影仪版 + 平板点播台<br>
   只有封面、片名和影片信息，选好就下载，用自带播放器观看，支持边下边播和去广告
 </p>
 
 <p align="center">
   <a href="https://github.com/shuangyangtt/aiyixia/releases/latest">下载安卓 APK</a> ·
+  <a href="docs/投影仪版和点播台.md">投影仪版和点播台</a> ·
   <a href="docs/开发笔记.md">开发笔记（怎么做出来的）</a> ·
   <a href="#安装">安装</a>
 </p>
@@ -25,7 +26,34 @@
 - 想看什么就下载，下载时自动去掉广告；
 - 用自带播放器看，没下完也能先播，进度条可以随便拖。
 
+## 四个版本
+
+| 版本 | 用在哪里 | 特点 |
+|---|---|---|
+| 电脑版 | Linux 桌面 | 下载成 MP4，边下边播 |
+| 手机版 | 安卓手机 | 下载后离线看，边下边播，可换桌面图标 |
+| **投影仪版** | 安卓投影仪、电视、盒子 | 全程用遥控器操作，边看边放，不占存储 |
+| **平板点播台** | 安卓平板 | 点一下海报投影仪就放，平板当遥控器；也能断开投影仪在平板上看 |
+
 ## 截图
+
+### 投影仪版（适配遥控器）
+
+| 首页 | 分类：类型、地区、年份 |
+|---|---|
+| ![首页](docs/screenshots/tv/home.jpg) | ![分类](docs/screenshots/tv/browse.jpg) |
+| **详情和选集** | **播放：左右快进快退，上选集，下倍速** |
+| ![详情](docs/screenshots/tv/detail.jpg) | ![播放](docs/screenshots/tv/player.jpg) |
+
+### 平板点播台
+
+| 点海报，投影仪就开始放 | 简介和选集 |
+|---|---|
+| ![点播台](docs/screenshots/remote/home.jpg) | ![详情](docs/screenshots/remote/detail.jpg) |
+| **断开投影仪，在平板上看** | **播放时选集** |
+| ![平板播放](docs/screenshots/remote/player.jpg) | ![选集](docs/screenshots/remote/episodes.jpg) |
+
+遥控器按键表、平板手势、第一次怎么连接、工作原理，见 **[投影仪版和点播台](docs/投影仪版和点播台.md)**。
 
 ### 电脑版（Linux · GTK4 / libadwaita）
 
@@ -37,7 +65,7 @@
 | **片库：点封面就播放** | **搜索结果** |
 | ![片库](docs/screenshots/desktop/library.jpg) | ![搜索](docs/screenshots/desktop/search.jpg) |
 
-### 安卓版（Kotlin · Jetpack Compose）
+### 安卓手机版（Kotlin · Jetpack Compose）
 
 | 发现 | 详情 | 下载 | 片库 | 剧集 |
 |---|---|---|---|---|
@@ -59,11 +87,13 @@
 - **去广告**（设置里可分别开关）：跳过开头广告（站点的贴片广告 + 视频流开头插入的广告段）、跳过片中广告
 - **播放器**：边下边播（拖到哪里就优先下哪里）、倍速播放（1× / 1.5× / 2× / 3× / 4×，变速不变调，记住上次的倍速）、记住进度、自动播放下一集、全屏、快捷键
 - **片库**：已下载的视频按剧集归类，同一部剧自动连播
-- **安卓专属**：在「设置 → 更换桌面图标」里换成 373 个坤坤图标中的任意一个
+- **手机版专属**：在「设置 → 更换桌面图标」里换成 373 个坤坤图标中的任意一个
 
 ## 安装
 
-**安卓**：到 [Releases](https://github.com/shuangyangtt/aiyixia/releases/latest) 下载 `aiyixia-<版本>.apk`，在手机上打开安装（会提示「来源未知」，允许即可）。也可以自己编译：`android/install.sh [adb 设备]`。
+**投影仪 / 平板**：到 [Releases](https://github.com/shuangyangtt/aiyixia/releases/latest) 下载 `aiyixia-remote-<版本>.apk` 装到平板，它连上投影仪后会自动给投影仪装好爱壹夏。只用遥控器的话，下载 `aiyixia-tv-<版本>.apk` 装到投影仪。详细步骤见[说明](docs/投影仪版和点播台.md)。
+
+**安卓手机**：到 [Releases](https://github.com/shuangyangtt/aiyixia/releases/latest) 下载 `aiyixia-<版本>.apk`，在手机上打开安装（会提示「来源未知」，允许即可）。也可以自己编译：`android/install.sh [adb 设备]`。
 
 **Linux 电脑**（在 Fedora 45 / GNOME 上开发和测试）：
 
@@ -107,10 +137,12 @@ streamsrv.py        边下边播的本机 HTTP 服务
 player.py           播放器（GStreamer playbin3 + gtk4paintablesink）
 install.sh          电脑版安装脚本
 android/
-  app/src/main/java/app/aiyixia/
+  core/               三个安卓应用共用：Api.kt、Fetcher.kt（隐藏 WebView）、Hls.kt（m3u8、广告识别）、Playback.kt（播放核心）
+  tv/                 投影仪版
+  remote/             平板点播台
+  build-remote.sh     编译投影仪版和点播台
+  app/src/main/java/app/aiyixia/   手机版
     MainActivity.kt   全部 Compose 界面：发现 / 详情 / 下载 / 片库 / 设置 / 图标选择
-    Fetcher.kt        隐藏 WebView（addDocumentStartJavaScript + JavascriptInterface）
-    Api.kt  Hls.kt    接口、m3u8、广告识别
     Downloads.kt      下载任务和队列
     AyxDataSource.kt  ExoPlayer 自定义数据源（边下边播）
     PlayerActivity.kt 横屏播放器
@@ -118,6 +150,7 @@ android/
     IconList.kt       图标列表（脚本生成）
   tools/gen_icons.py  把一个文件夹的图片生成自适应图标 + 373 个 activity-alias
 docs/
+  投影仪版和点播台.md 遥控器按键、手势、连接方法、工作原理
   开发笔记.md         开发过程、问题与解决
   screenshots/        截图
 ```

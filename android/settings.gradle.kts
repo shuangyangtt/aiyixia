@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "aiyixia"
-include(":app")
+include(":core", ":app", ":tv", ":remote")

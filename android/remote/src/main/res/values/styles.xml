@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Remote" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#15120F</item>
+        <item name="android:colorAccent">#FF7A1A</item>
+    </style>
+</resources>

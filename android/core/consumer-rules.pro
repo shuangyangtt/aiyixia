@@ -1,0 +1,1 @@
+-keepclassmembers class app.aiyixia.Fetcher$Bridge { @android.webkit.JavascriptInterface <methods>; }
